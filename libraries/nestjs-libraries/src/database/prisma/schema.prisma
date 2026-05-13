@@ -43,6 +43,7 @@ model Organization {
   webhooks            Webhooks[]
   oauthApp            OAuthApp[]
   oauthAuthorizations OAuthAuthorization[]
+  providerCredentials ProviderCredential[]
 
   @@index([apiKey])
   @@index([streakSince])
@@ -956,4 +957,17 @@ model Announcement {
   description String
   color       AnnouncementColor @default(INFO)
   createdAt   DateTime          @default(now())
+}
+
+model ProviderCredential {
+  id                 String       @id @default(uuid())
+  organizationId     String
+  providerIdentifier String
+  clientId           String
+  clientSecret       String
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, providerIdentifier])
 }

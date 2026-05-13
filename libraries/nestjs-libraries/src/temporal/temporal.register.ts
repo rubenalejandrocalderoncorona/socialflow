@@ -13,10 +13,18 @@ export class TemporalRegister implements OnModuleInit {
     const connection = this._client?.client?.getRawClient()
       ?.connection as Connection;
 
-    const { customAttributes } =
-      await connection.operatorService.listSearchAttributes({
+    if (!connection) {
+      return;
+    }
+
+    let customAttributes: Record<string, unknown>;
+    try {
+      ({ customAttributes } = await connection.operatorService.listSearchAttributes({
         namespace: process.env.TEMPORAL_NAMESPACE || 'default',
-      });
+      }));
+    } catch {
+      return;
+    }
 
     const neededAttribute = ['organizationId', 'postId'];
     const missingAttributes = neededAttribute.filter(

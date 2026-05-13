@@ -6,6 +6,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.repository';
+import { ProviderCredentialRepository } from '@gitroom/nestjs-libraries/database/prisma/integrations/provider.credential.repository';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
   AnalyticsData,
@@ -33,6 +34,7 @@ export class IntegrationService {
   private storage = UploadFactory.createStorage();
   constructor(
     private _integrationRepository: IntegrationRepository,
+    private _providerCredentialRepository: ProviderCredentialRepository,
     private _autopostsRepository: AutopostRepository,
     private _integrationManager: IntegrationManager,
     private _notificationService: NotificationService,
@@ -565,5 +567,17 @@ export class IntegrationService {
         ];
       }, [] as number[])
     );
+  }
+
+  upsertProviderCredential(orgId: string, provider: string, clientId: string, clientSecret: string) {
+    return this._providerCredentialRepository.upsert(orgId, provider, clientId, clientSecret);
+  }
+
+  getProviderCredentialsForOrg(orgId: string) {
+    return this._providerCredentialRepository.findAllForOrg(orgId);
+  }
+
+  getProviderCredential(orgId: string, provider: string) {
+    return this._providerCredentialRepository.findByOrgAndProvider(orgId, provider);
   }
 }

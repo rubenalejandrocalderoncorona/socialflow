@@ -53,6 +53,26 @@ export class IntegrationsController {
     return this._integrationService.saveProviderPage(org.id, id, body);
   }
 
+  @Get('/provider-credentials')
+  async getProviderCredentials(@GetOrgFromRequest() org: Organization) {
+    return this._integrationService.getProviderCredentialsForOrg(org.id);
+  }
+
+  @Post('/provider-credentials/:provider')
+  @CheckPolicies([AuthorizationActions.Create, Sections.CHANNEL])
+  async upsertProviderCredential(
+    @GetOrgFromRequest() org: Organization,
+    @Param('provider') provider: string,
+    @Body() body: { clientId: string; clientSecret: string }
+  ) {
+    return this._integrationService.upsertProviderCredential(
+      org.id,
+      provider,
+      body.clientId,
+      body.clientSecret
+    );
+  }
+
   @Get('/:identifier/internal-plugs')
   getInternalPlugs(@Param('identifier') identifier: string) {
     return this._integrationManager.getInternalPlugs(identifier);
@@ -222,8 +242,16 @@ export class IntegrationsController {
           }
         : undefined;
 
+      const orgCred = await this._integrationService.getProviderCredential(
+        org.id,
+        integration
+      );
+      const clientInformation = orgCred
+        ? { client_id: orgCred.clientId, client_secret: orgCred.clientSecret, instanceUrl: '' }
+        : getExternalUrl;
+
       const { codeVerifier, state, url } =
-        await integrationProvider.generateAuthUrl(getExternalUrl);
+        await integrationProvider.generateAuthUrl(clientInformation);
 
       if (refresh) {
         await ioRedis.set(`refresh:${state}`, refresh, 'EX', 3600);
@@ -241,7 +269,7 @@ export class IntegrationsController {
       await ioRedis.set(`login:${state}`, codeVerifier, 'EX', 3600);
       await ioRedis.set(
         `external:${state}`,
-        JSON.stringify(getExternalUrl),
+        JSON.stringify(clientInformation),
         'EX',
         3600
       );

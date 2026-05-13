@@ -75,9 +75,7 @@ export class NoAuthIntegrationsController {
       await ioRedis.del(`login:${body.state}`);
     }
 
-    const details = integrationProvider.externalUrl
-      ? await ioRedis.get(`external:${body.state}`)
-      : undefined;
+    const details = await ioRedis.get(`external:${body.state}`);
 
     if (details) {
       await ioRedis.del(`external:${body.state}`);
@@ -106,6 +104,7 @@ export class NoAuthIntegrationsController {
       // eslint-disable-next-line no-async-promise-executor
     } = await new Promise<AuthTokenDetails>(async (res) => {
       try {
+        console.log('[authenticate]', integration, 'details:', details ? 'present' : 'absent', 'clientInfo:', details ? JSON.parse(details) : undefined);
         const auth = await integrationProvider.authenticate(
           {
             code: body.code,
@@ -150,7 +149,8 @@ export class NoAuthIntegrationsController {
         }
 
         return res(auth);
-      } catch (err) {
+      } catch (err: any) {
+        console.error('[authenticate error]', integration, err?.message, err?.stack);
         if (err instanceof NotEnoughScopes) {
           return res({
             error: err.message,
@@ -164,7 +164,7 @@ export class NoAuthIntegrationsController {
         }
 
         return res({
-          error: 'Authentication failed',
+          error: err?.message || 'Authentication failed',
           accessToken: '',
           id: '',
           name: '',
